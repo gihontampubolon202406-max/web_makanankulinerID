@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Makanan Tradisional Indonesia</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f4f4;
+            color: #333;
+        }
+
+        header {
+            background-color: #ff6b35;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .search {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .search input {
+            padding: 10px;
+            width: 300px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s;
+            text-align: center;
+            padding-bottom: 10px;
+        }
+
+        .card:hover {
+            transform: scale(1.05);
+        }
+
+        .card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    max-width: 600px;
+    width: 90%;
+    max-height: 80vh;
+    overflow-y: auto;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+        .menu {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+        .menu-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            background: white;
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+
+        footer {
+            text-align: center;
+            padding: 10px;
+            background: #333;
+            color: white;
+        }
+
+        #modalIngredients,
+#modalTools,
+#modalRecipe,
+#modalOrigin {
+    margin-left: 10px;
+    white-space: pre-wrap;
+}
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="menu">
+        <button onclick="toggleMenu()">⋮</button>
+
+        <div id="menuContent" class="menu-content">
+
+            <div id="loginSection">
+                <h4>Login Admin</h4>
+                <input type="text" id="username" placeholder="Username"><br>
+                <input type="password" id="password" placeholder="Password"><br>
+                <button onclick="login()">Login</button>
+                <p id="loginStatus"></p>
+            </div>
+
+            <div id="adminPanel" style="display:none;">
+                <h4>Tambah Makanan Baru</h4>
+
+                <h4>Edit Makanan</h4>
+
+<input type="hidden" id="editId">
+
+<input type="text" id="editName" placeholder="Nama Makanan"><br>
+<input type="text" id="editOrigin" placeholder="Asal Makanan"><br>
+<input type="text" id="editIngredients" placeholder="Bahan-bahan"><br>
+<input type="text" id="editTools" placeholder="Alat-alat"><br>
+<input type="text" id="editRecipe" placeholder="Cara Membuat"><br>
+
+<button onclick="updateFood()">Simpan Perubahan</button>
+
+
+                <input type="text" id="newName" placeholder="Nama Makanan"><br>
+                <input type="file" id="newImage" accept="image/*"><br>
+                <input type="text" id="newOrigin" placeholder="Asal Makanan"><br>
+                <input type="text" id="newIngredients" placeholder="Bahan-bahan"><br>
+                <input type="text" id="newTools" placeholder="Alat-alat"><br>
+                <input type="text" id="newRecipe" placeholder="Cara Membuat"><br>
+
+                <button onclick="addFood()">Tambah Makanan</button>
+                <button onclick="logout()">Logout</button>
+            </div>
+
+        </div>
+    </div>
+
+    <h1>Makanan Tradisional Indonesia</h1>
+    <p>Jelajahi keanekaragaman kuliner Nusantara!</p>
+</header>
+
+<div class="container">
+    <div class="search">
+        <input type="text" id="searchInput" placeholder="Cari makanan...">
+    </div>
+
+    <div class="grid" id="foodGrid"></div>
+</div>
+
+<div id="modal" class="modal">
+    <div class="modal-content">
+        <span onclick="closeModal()" style="float:right;cursor:pointer;">&times;</span>
+
+        <h2 id="modalTitle"></h2>
+        <img id="modalImage" style="width:100%;height:200px;object-fit:cover;">
+        <p><b>Asal:</b></p>
+<div id="modalOrigin"></div>
+
+<p><b>Bahan:</b></p>
+<div id="modalIngredients"></div>
+
+<p><b>Alat:</b></p>
+<div id="modalTools"></div>
+
+<p><b>Cara Membuat:</b></p>
+<div id="modalRecipe"></div>
+        <br>
+<button onclick="translateToEnglish()">Translate to English</button>
+<button onclick="backToIndo()">Kembali ke Bahasa Indonesia</button>
+    </div>
+</div>
+
+<footer>
+    <p>&copy; 2023 Makanan Tradisional Indonesia. Diedit oleh Gihon Ganteng.</p>
+</footer>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+    apiKey: "AIzaSyAwBC_4D6fGzJcqCHtTagnRRkome316JhM",
+    authDomain: "kuliner-makanan.firebaseapp.com",
+    projectId: "kuliner-makanan",
+    storageBucket: "kuliner-makanan.firebasestorage.app",
+    messagingSenderId: "470340643637",
+    appId: "1:470340643637:web:68a904cdfb2c1bbc84fa7c"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const grid = document.getElementById("foodGrid");
+const searchInput = document.getElementById("searchInput");
+let currentFood = null;
+let searchTimeout;
+
+function renderFoods() {
+    grid.innerHTML = "";
+
+    db.collection("foods").get().then(snapshot => {
+        snapshot.forEach(doc => {
+            const food = doc.data();
+            const id = doc.id;
+
+            const card = document.createElement("div");
+            card.className = "card";
+
+            let actionButtons = "";
+
+if (document.getElementById("adminPanel").style.display === "block") {
+    actionButtons = `
+        <button onclick="editFood('${id}')">Edit</button>
+        <button onclick="deleteFood('${id}')">Hapus</button>
+    `;
+}
+
+            card.innerHTML = `
+                <img src="${food.image}">
+                <h3>${food.name}</h3>
+                ${actionButtons}
+            `;
+
+            card.addEventListener("click", function(e) {
+    if (e.target.tagName !== "BUTTON") {
+        openModal(food);
+    }
+});
+
+            grid.appendChild(card);
+        });
+    });
+}
+
+searchInput.addEventListener("input", () => {
+    clearTimeout(searchTimeout);
+
+    searchTimeout = setTimeout(() => {
+        searchFoods(searchInput.value);
+    }, 400);
+});
+
+function searchFoods(query) {
+    grid.innerHTML = "";
+
+    if (!query) {
+        renderFoods();
+        return;
+    }
+
+    const lowerQuery = query.toLowerCase();
+
+    db.collection("foods")
+      .where("searchName", ">=", lowerQuery)
+      .where("searchName", "<=", lowerQuery + "\uf8ff")
+      .get()
+      .then(snapshot => {
+          snapshot.forEach(doc => {
+              const food = doc.data();
+
+              const card = document.createElement("div");
+              card.className = "card";
+
+              card.innerHTML = `
+                  <img src="${food.image}">
+                  <h3>${food.name}</h3>
+              `;
+
+              card.onclick = () => openModal(food);
+
+              grid.appendChild(card);
+          });
+      });
+}
+
+
+function openModal(food) {
+    currentFood = food;
+
+    document.getElementById("modalTitle").innerText = food.name;
+    document.getElementById("modalImage").src = food.image;
+    document.getElementById("modalOrigin").innerText = food.origin;
+    document.getElementById("modalIngredients").innerText =
+    formatList(food.ingredients);
+
+document.getElementById("modalTools").innerText =
+    formatList(food.tools);
+
+document.getElementById("modalRecipe").innerText =
+    formatList(food.recipe);
+
+
+    document.getElementById("modal").style.display = "flex";
+}
+
+function closeModal() {
+    document.getElementById("modal").style.display = "none";
+}
+
+function addFood() {
+
+    const name = document.getElementById("newName").value;
+    const imageFile = document.getElementById("newImage").files[0];
+    const origin = document.getElementById("newOrigin").value;
+    const ingredients = document.getElementById("newIngredients").value;
+    const tools = document.getElementById("newTools").value;
+    const recipe = document.getElementById("newRecipe").value;
+
+    if (!name || !imageFile || !origin || !ingredients || !tools || !recipe) {
+        alert("Semua kolom harus diisi!");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", imageFile);
+    formData.append("upload_preset", "web_upload");
+
+    fetch("https://api.cloudinary.com/v1_1/dm8epdlzf/image/upload", {
+        method: "POST",
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+
+        const imageUrl = data.secure_url;
+
+        db.collection("foods").add({
+    name: name,
+    searchName: name.toLowerCase(),
+    image: imageUrl,
+    origin: origin,
+    ingredients: ingredients,
+    tools: tools,
+    recipe: recipe
+})
+.then(() => {
+    alert("Makanan berhasil ditambahkan!");
+    renderFoods();
+
+    document.getElementById("newName").value = "";
+    document.getElementById("newImage").value = "";
+    document.getElementById("newOrigin").value = "";
+    document.getElementById("newIngredients").value = "";
+    document.getElementById("newTools").value = "";
+    document.getElementById("newRecipe").value = "";
+});
+
+    })
+    .catch(err => {
+        alert("Upload gambar gagal!");
+        console.log(err);
+    });
+}
+function deleteFood(id) {
+    const yakin = confirm("Apakah kamu yakin ingin menghapus makanan ini?");
+
+    if (yakin) {
+        db.collection("foods").doc(id).delete()
+        .then(() => {
+            alert("Makanan berhasil dihapus!");
+            renderFoods();
+        })
+        .catch(err => {
+            alert("Gagal menghapus makanan!");
+            console.log(err);
+        });
+    }
+}
+
+function translateToEnglish() {
+    document.querySelector("html").setAttribute("lang", "en");
+
+    document.getElementById("modalOrigin").classList.add("goog-trans-section");
+    document.getElementById("modalIngredients").classList.add("goog-trans-section");
+    document.getElementById("modalTools").classList.add("goog-trans-section");
+    document.getElementById("modalRecipe").classList.add("goog-trans-section");
+
+    var iframe = document.querySelector(".goog-te-combo");
+    if (iframe) {
+        iframe.value = "en";
+        iframe.dispatchEvent(new Event("change"));
+    }
+}
+
+function backToIndo() {
+    document.querySelector("html").setAttribute("lang", "id");
+
+    var iframe = document.querySelector(".goog-te-combo");
+    if (iframe) {
+        iframe.value = "id";
+        iframe.dispatchEvent(new Event("change"));
+    }
+}
+
+
+function login() {
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    if (username === "admin" && password === "1234") {
+        document.getElementById("adminPanel").style.display = "block";
+        document.getElementById("loginSection").style.display = "none";
+        renderFoods();
+    } else {
+        alert("Login gagal!");
+    }
+}
+
+function logout() {
+    document.getElementById("adminPanel").style.display = "none";
+    document.getElementById("loginSection").style.display = "block";
+    renderFoods();
+}
+function toggleMenu() {
+    const menu = document.getElementById("menuContent");
+    menu.style.display = menu.style.display === "block" ? "none" : "block";
+}
+
+function editFood(id) {
+    db.collection("foods").doc(id).get().then(doc => {
+        const food = doc.data();
+
+        document.getElementById("editId").value = id;
+        document.getElementById("editName").value = food.name;
+        document.getElementById("editOrigin").value = food.origin;
+        document.getElementById("editIngredients").value = food.ingredients;
+        document.getElementById("editTools").value = food.tools;
+        document.getElementById("editRecipe").value = food.recipe;
+    });
+}
+
+function updateFood() {
+    const id = document.getElementById("editId").value;
+
+    db.collection("foods").doc(id).update({
+        name: document.getElementById("editName").value,
+        searchName: document.getElementById("editName").value.toLowerCase(),
+        origin: document.getElementById("editOrigin").value,
+        ingredients: document.getElementById("editIngredients").value,
+        tools: document.getElementById("editTools").value,
+        recipe: document.getElementById("editRecipe").value
+    })
+    .then(() => {
+        alert("Data makanan berhasil diupdate!");
+        renderFoods();
+    })
+    .catch(err => {
+        alert("Gagal update makanan!");
+        console.log(err);
+    });
+}
+
+function formatList(text) {
+    if (!text) return "";
+
+    const items = text.split(/,|\n/);
+
+    let result = "";
+
+    items.forEach((item, index) => {
+        result += (index + 1) + ". " + item.trim() + "\n";
+    });
+
+    return result.trim();
+}
+
+
+renderFoods();
+</script>
+<div id="google_translate_element" style="display:none;"></div>
+
+<script type="text/javascript">
+function googleTranslateElementInit() {
+  new google.translate.TranslateElement({
+    pageLanguage: 'id',
+    includedLanguages: 'en,id',
+    autoDisplay: false
+  }, 'google_translate_element');
+}
+</script>
+
+<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>
